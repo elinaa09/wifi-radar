@@ -553,34 +553,71 @@ els.themeBtn.addEventListener("click", () => {
 });
 
 /*olling */
+/* demo data (used when there is no server, like on GitHub Pages) */
+const DEMO = [
+  ["HomeNet-5G",     "A4:2B:B0:11:22:01", 36,  5180, 866,  82, "WPA2", true],
+  ["HomeNet",        "A4:2B:B0:11:22:02", 6,   2437, 144,  88, "WPA2", false],
+  ["Neighbour_WiFi", "D8:07:B6:33:44:05", 1,   2412, 72,   58, "WPA2", false],
+  ["CafeGuest",      "F0:9F:C2:55:66:07", 11,  2462, 54,   44, "Open", false],
+  ["Office-AX",      "3C:84:6A:77:88:09", 149, 5745, 1200, 64, "WPA3", false],
+  ["Tenda_A1B2",     "C8:3A:35:99:AA:0B", 3,   2422, 300,  31, "WPA2", false],
+  ["Fiber-Lite-6E",  "70:4F:57:BB:CC:0D", 37,  6135, 2400, 38, "WPA3", false],
+  ["",               "00:11:22:DD:EE:0F", 9,   2452, 65,   22, "WPA2", false],
+];
+const demoOffset = {};
+const RSSI_1M = { "2.4 GHz": -40, "5 GHz": -47, "6 GHz": -50 };
+const bandOf = (f) => (f >= 5925 ? "6 GHz" : f >= 4900 ? "5 GHz" : "2.4 GHz");
+
+function demoData() {
+  const networks = DEMO.map(([ssid, bssid, channel, freq, rate, pct, sec, inUse]) => {
+    const off = Math.max(-12, Math.min(12, (demoOffset[bssid] || 0) + Math.floor(Math.random() * 7) - 3));
+    demoOffset[bssid] = off;
+    const percent = Math.max(5, Math.min(99, pct + off));
+    const dbm = Math.round(percent / 2 - 100);
+    const band = bandOf(freq);
+    const r1 = RSSI_1M[band];
+    return {
+      ssid: ssid || "(hidden network)", bssid, channel, frequency_mhz: freq, band,
+      speed_mbps: rate, signal_percent: percent, signal_dbm: dbm,
+      quality: percent >= 75 ? "Excellent" : percent >= 55 ? "Good" : percent >= 35 ? "Fair" : "Weak",
+      distance_m: Math.round(10 ** ((r1 - dbm) / 28) * 10) / 10,
+      range_m: Math.round(10 ** ((r1 + 85) / 28) * 10) / 10,
+      security: sec, connected: inUse,
+    };
+  });
+  networks.sort((a, b) => b.signal_percent - a.signal_percent);
+  return { networks, updated: Date.now() / 1000, mode: "demo", error: null };
+}
+
 async function poll() {
+  let data;
   try {
     const res = await fetch("/api/networks", { cache: "no-store" });
     if (!res.ok) throw new Error("Server returned " + res.status);
-    const data = await res.json();
-    state.networks = data.networks || [];
-
-    els.status.classList.toggle("is-error", data.mode === "error");
-    els.status.classList.toggle("is-demo", data.mode === "demo");
-
-    const time = data.updated ? new Date(data.updated * 1000).toLocaleTimeString() : "waiting for first scan";
-    els.statusText.textContent =
-      data.mode === "demo" ? `Demo data · ${time}` :
-      data.mode === "error" ? "Scan failed" :
-      `Live · updated ${time}`;
-
-    els.notice.hidden = !data.error;
-    els.notice.textContent = data.error || "";
-
-    updateHistory(data);
-    renderRows();
-    renderSummary();
-    drawChannels();
-    renderBest();
-    } catch (err) {
-    els.status.classList.add("is-error");
-    els.statusText.textContent = "Can't reach server";
+    data = await res.json();
+  } catch (err) {
+    data = demoData(); // no server, so use fake networks
   }
+
+  state.networks = data.networks || [];
+
+  els.status.classList.toggle("is-error", data.mode === "error");
+  els.status.classList.toggle("is-demo", data.mode === "demo");
+
+  const time = data.updated ? new Date(data.updated * 1000).toLocaleTimeString() : "waiting for first scan";
+  els.statusText.textContent =
+    data.mode === "demo" ? `Demo data · ${time}` :
+    data.mode === "error" ? "Scan failed" :
+    `Live · updated ${time}`;
+
+  els.notice.hidden = !data.error;
+  els.notice.textContent = data.error || "";
+
+  updateHistory(data);
+  renderRows();
+  renderSummary();
+  drawChannels();
+  renderBest();
 }
 
 /*events */
@@ -616,3 +653,4 @@ applyTheme(document.documentElement.dataset.theme || "light");
 poll();
 setInterval(poll, POLL_MS);
 requestAnimationFrame(drawRadar);
+
