@@ -147,7 +147,7 @@ h2 { font-weight: 600; font-size: 1.4rem; line-height: 1.15; }
   align-items: start;
 }
 
-/* ---------- radar ---------- */
+/*radar*/
 .radar-panel {
   background: var(--panel);
   border: 1px solid var(--line);
@@ -294,7 +294,7 @@ tbody tr.is-connected td:first-child { box-shadow: inset 3px 0 0 var(--teal); }
 
 .foot { color: var(--muted); font-size: 13px; margin: 14px 2px 0; max-width: 75ch; }
 
-/* ---------- channel congestion ---------- */
+/*channel congestion */
 .channel-panel {
   margin-top: 24px;
   background: var(--panel);

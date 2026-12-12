@@ -1,10 +1,3 @@
-// WiFi Radar – front-end
-// Polls /api/networks (served by wifi-analyzer/server.py) and draws:
-//   • the network list with signal sparklines
-//   • the radar
-//   • the channel congestion chart + best-channel suggestion
-//   • light / dark theme
-
 const POLL_MS = 2000;
 const HISTORY_MAX = 60;     // readings kept per network (~4 minutes)
 const HISTORY_GRACE = 8;    // scans a network may be missing before its history is dropped
@@ -14,12 +7,12 @@ const state = {
   networks: [],
   band: "all",
   sort: "signal_percent",
-  hover: null,            // bssid currently hovered
-  dots: new Map(),        // bssid -> smoothed radar position
-  ringMax: 10,            // metres represented by the outer radar ring
-  history: new Map(),     // bssid -> { vals: number[], miss: number }
+  hover: null,            
+  dots: new Map(),        
+  ringMax: 10,            
+  history: new Map(),     
   lastUpdated: null,
-  chBand: "2.4 GHz",      // band shown in the channel chart
+  chBand: "2.4 GHz",      
 };
 
 const els = {
@@ -37,7 +30,7 @@ const els = {
   themeBtn: document.getElementById("themeBtn"),
 };
 
-/* ------------------------------------------------------------------ helpers */
+/*helpers */
 const fmtSpeed = (m) => (m >= 1000 ? (m / 1000).toFixed(1) + " Gbps" : m + " Mbps");
 const fmtDist = (m) => (m >= 100 ? Math.round(m) + " m" : m.toFixed(1) + " m");
 const qualityClass = (p) => (p >= 55 ? "good" : p >= 35 ? "fair" : "weak");
@@ -77,7 +70,7 @@ function visibleNetworks() {
   return list;
 }
 
-/* ---------------------------------------------------------- signal history */
+/*signal history */
 function updateHistory(data) {
   if (data.updated === state.lastUpdated) return; // same scan as last poll
   state.lastUpdated = data.updated;
@@ -116,8 +109,8 @@ function sparkline(vals, quality) {
     return svg;
   }
 
-  // Scale to the data, but never zoom in tighter than a 16-point window,
-  // so tiny fluctuations don't look like dramatic swings.
+  // Scale to the data, but never zoom in tighter than a 16-point window so tiny fluctuations don't look like dramatic swings.
+
   const lo = Math.min(...vals), hi = Math.max(...vals);
   const span = Math.max(hi - lo, 16);
   const min = (hi + lo) / 2 - span / 2;
@@ -137,7 +130,7 @@ function sparkline(vals, quality) {
   return svg;
 }
 
-/* --------------------------------------------------------------------- list */
+//list 
 function renderRows() {
   const list = visibleNetworks();
   els.rows.replaceChildren();
@@ -205,7 +198,7 @@ function renderSummary() {
   els.sumFastest.textContent = fmtSpeed(fastest.speed_mbps);
 }
 
-/* ------------------------------------------------------------------- radar */
+//radar
 const ctx = els.canvas.getContext("2d");
 
 function niceRing(maxDist) {
@@ -312,17 +305,15 @@ function drawRadar(t) {
   requestAnimationFrame(drawRadar);
 }
 
-/* ------------------------------------------------------- channel congestion */
-// freqOf: channel number -> centre frequency (MHz)
-// halfMHz: half the width a 20 MHz signal occupies
-// overlap(a, b): how much a network on channel b disturbs channel a (0..1)
+/*channel congestion */
+
 const PSC_6GHZ = [5, 21, 37, 53, 69, 85, 101, 117, 133, 149, 165, 181, 197, 213, 229];
 const range = (from, to, step) => { const out = []; for (let c = from; c <= to; c += step) out.push(c); return out; };
 
 const BANDS = {
   "2.4 GHz": {
-    freqOf: (c) => 2407 + 5 * c,
-    halfMHz: 11,
+    freqOf: (c) => 2407 + 5 * c,                                                         // freqOf: channel number -> centre frequency (MHz)
+    halfMHz: 11,                    
     channels: range(1, 13, 1),
     candidates: [1, 6, 11],
     overlap: (a, b) => Math.max(0, 1 - Math.abs(a - b) / 5),
@@ -330,10 +321,10 @@ const BANDS = {
   },
   "5 GHz": {
     freqOf: (c) => 5000 + 5 * c,
-    halfMHz: 10,
+    halfMHz: 10,                                                                      // halfMHz: half the width a 20 MHz signal occupies
     channels: [...range(36, 64, 4), ...range(100, 144, 4), ...range(149, 165, 4)],
     candidates: [36, 40, 44, 48, 149, 153, 157, 161],
-    overlap: (a, b) => (a === b ? 1 : Math.abs(a - b) === 4 ? 0.25 : 0),
+    overlap: (a, b) => (a === b ? 1 : Math.abs(a - b) === 4 ? 0.25 : 0),             // overlap(a, b): how much a network on channel b disturbs channel a (0..1)
     defaultAxis: [5170, 5330],
   },
   "6 GHz": {
@@ -341,7 +332,7 @@ const BANDS = {
     halfMHz: 10,
     channels: range(1, 233, 4),
     candidates: PSC_6GHZ,
-    overlap: (a, b) => (a === b ? 1 : Math.abs(a - b) === 4 ? 0.25 : 0),
+    overlap: (a, b) => (a === b ? 1 : Math.abs(a - b) ===4 ? 0.25 : 0),
     defaultAxis: [5945, 6105],
   },
 };
@@ -428,7 +419,7 @@ function drawChannels() {
     return;
   }
 
-  // curves: weakest first so the strongest sit on top
+  // curves
   const hoverOn = state.hover && nets.some((n) => n.bssid === state.hover);
   const ordered = [...nets].sort((a, b) => a.signal_percent - b.signal_percent);
   const eh = Math.max(cfg.halfMHz, 16 / pxPerMHz); // keep narrow 5/6 GHz curves visible
@@ -481,8 +472,9 @@ function drawChannels() {
   }
 }
 
-/* ------------------------------------------------- best channel suggestion */
+/*best channel suggestion */
 function channelScore(cfg, channel, others) {
+
   // Adds up the signal strength of every network that overlaps this channel.
   return others.reduce((sum, n) => sum + (n.signal_percent / 100) * cfg.overlap(channel, n.channel), 0);
 }
@@ -547,7 +539,7 @@ function renderBest() {
   );
 }
 
-/* -------------------------------------------------------------------- theme */
+/*theme */
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   els.themeBtn.textContent = theme === "dark" ? "Light mode" : "Dark mode";
@@ -560,7 +552,7 @@ els.themeBtn.addEventListener("click", () => {
   applyTheme(next);
 });
 
-/* ------------------------------------------------------------------ polling */
+/*olling */
 async function poll() {
   try {
     const res = await fetch("/api/networks", { cache: "no-store" });
@@ -593,7 +585,7 @@ async function poll() {
   }
 }
 
-/* ------------------------------------------------------------------- events */
+/*events */
 document.querySelectorAll("[data-band]").forEach((btn) =>
   btn.addEventListener("click", () => {
     document.querySelectorAll("[data-band]").forEach((b) => b.classList.remove("is-on"));
