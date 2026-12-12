@@ -35,24 +35,24 @@ h1, h2, h3 {
 }
 
 :root[data-theme="dark"] {
-  --paper: #0d1c26;
-  --panel: #132a37;
-  --ink: #e4eff3;
-  --on-ink: #0d1c26;
-  --muted: #8da6b4;
-  --line: #26485a;
-  --row-line: #1d3949;
-  --bar-off: #2d4a5a;
-  --field: #0f2330;
-  --teal: #45c4d0;
-  --on-teal: #0d1c26;
-  --teal-soft: #19434d;
+  --paper: #0a0a0a;
+  --panel: #141414;
+  --ink: #ededed;
+  --on-ink: #0a0a0a;
+  --muted: #9a9a9a;
+  --line: #333333;
+  --row-line: #262626;
+   --bar-off: #3a3a3a;
+  --field: #1a1a1a;
+  --teal: #c4c4c4;
+  --on-teal: #0a0a0a;
+  --teal-soft: #222222;
   --good: #4cc788;
   --fair: #f0aa3c;
   --weak: #f0706a;
-  --notice-bg: #3b2f12;
-  --notice-line: #6b5420;
-  --notice-ink: #f1d08a;
+  --notice-bg: #262626;
+  --notice-line: #444444;
+  --notice-ink: #d0d0d0;
   color-scheme: dark;
 }
 
