@@ -577,11 +577,9 @@ async function poll() {
     renderSummary();
     drawChannels();
     renderBest();
-  } catch (err) {
+    } catch (err) {
     els.status.classList.add("is-error");
     els.statusText.textContent = "Can't reach server";
-    els.notice.hidden = false;
-    els.notice.textContent = "Start the backend with: python3 wifi-analyzer/server.py";
   }
 }
 
